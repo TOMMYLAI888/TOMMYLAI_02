@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>帥華物理教室 - 圓形跑道相遇模擬器</title>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; text-align: center; background: #eceff1; color: #37474f; padding: 20px; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        canvas { background: #fafafa; border-radius: 50%; border: 2px solid #cfd8dc; margin: 20px 0; }
+        .controls { display: flex; flex-direction: column; gap: 15px; align-items: center; margin-bottom: 20px; }
+        .row { display: flex; align-items: center; gap: 10px; }
+        select, input { padding: 8px; border-radius: 5px; border: 1px solid #ccc; }
+        button { padding: 12px 30px; font-size: 18px; font-weight: bold; cursor: pointer; background: #ff9800; color: white; border: none; border-radius: 50px; transition: 0.3s; }
+        button:hover { background: #f57c00; transform: scale(1.05); }
+        .stat-box { display: flex; justify-content: space-around; width: 100%; margin-top: 10px; }
+        .stat { font-size: 18px; }
+        .count-val { font-size: 24px; font-weight: bold; color: #d32f2f; }
+        .legend { font-size: 14px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🏃 帥華物理教室：跑道追及模擬</h2>
+    
+    <div class="controls">
+        <div class="row">
+            模式：<select id="mode" onchange="reset()">
+                <option value="opposite">反向 (題目情境)</option>
+                <option value="same">同向 (題目問題)</option>
+            </select>
+        </div>
+        <div class="row">
+            致利速度：<input type="number" id="vA" value="5" min="1" max="20" style="width:50px"> 倍
+            <span>(相對於晴晴)</span>
+        </div>
+        <button onclick="reset()">🔄 重置並開始</button>
+    </div>
+
+    <canvas id="track" width="400" height="400"></canvas>
+
+    <div class="stat-box">
+        <div class="stat">晴晴進度：<span id="lapB">0</span> 圈</div>
+        <div class="stat">相遇/超越次數：<span id="counter" class="count-val">0</span> 次</div>
+    </div>
+
+    <div class="legend">
+        <span style="color:#f44336">● 致利</span> | <span style="color:#2196F3">● 晴晴</span> | 🚩 出發點：3點鐘方向
+    </div>
+</div>
+
+
+
+<script>
+    const canvas = document.getElementById('track');
+    const ctx = canvas.getContext('2d');
+    let angleA = 0, angleB = 0, count = 0, animationId;
+    
+    function draw() {
+        ctx.clearRect(0, 0, 400, 400);
+        const mode = document.getElementById('mode').value;
+        const vRatio = parseFloat(document.getElementById('vA').value);
+        const baseSpeed = 0.01; // 晴晴的速度
+        const vA = vRatio * baseSpeed;
+        const vB = baseSpeed;
+
+        // 繪製跑道
+        ctx.beginPath();
+        ctx.arc(200, 200, 150, 0, Math.PI * 2);
+        ctx.strokeStyle = '#e0e0e0';
+        ctx.lineWidth = 15;
+        ctx.stroke();
+
+        // 標註起點線
+        ctx.beginPath();
+        ctx.moveTo(335, 200); ctx.lineTo(365, 200);
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // 更新位置
+        angleB += vB;
+        if (mode === 'opposite') {
+            angleA -= vA; // 反向
+            count = Math.floor(Math.abs(angleA - angleB) / (Math.PI * 2));
+        } else {
+            angleA += vA; // 同向
+            count = Math.floor((angleA - angleB) / (Math.PI * 2));
+        }
+
+        // 繪製跑者
+        drawRunner(angleA, '#f44336', '致利');
+        drawRunner(angleB, '#2196F3', '晴晴');
+
+        // 更新數據
+        document.getElementById('counter').innerText = count;
+        document.getElementById('lapB').innerText = (angleB / (Math.PI * 2)).toFixed(2);
+
+        // 晴晴跑完一圈停止
+        if (angleB < Math.PI * 2) {
+            animationId = requestAnimationFrame(draw);
+        } else {
+            // 結束微調：如果剛好回原點，確保計數正確
+            document.getElementById('lapB').innerText = "1.00";
+        }
+    }
+
+    function drawRunner(angle, color, name) {
+        const x = 200 + 150 * Math.cos(angle);
+        const y = 200 + 150 * Math.sin(angle);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x, y, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "white";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#333";
+        ctx.font = "bold 14px Arial";
+        ctx.fillText(name, x - 15, y - 20);
+    }
+
+    function reset() {
+        cancelAnimationFrame(animationId);
+        angleA = 0; angleB = 0; count = 0;
+        document.getElementById('counter').innerText = '0';
+        document.getElementById('lapB').innerText = '0';
+        draw();
+    }
+
+    reset();
+</script>
+
+</body>
+</html>
